@@ -1,4 +1,4 @@
-"""Small stdlib HTTP client for CSV loading and SQL checks on the host."""
+"""Small stdlib HTTP client for CSV loading and cluster administration."""
 
 import base64
 import http.client
@@ -15,13 +15,15 @@ class HttpClickHouse:
         self.settings = settings
 
     def execute(self, query: str, csv_file: Path | None = None, *, database: bool = True) -> bytes:
-        options = {"query": query, "output_format_json_quote_64bit_integers": "0"}
+        options = {
+            "query": query, "wait_end_of_query": "1", "output_format_json_quote_64bit_integers": "0",
+        }
         if database:
             options["database"] = self.settings.ch_database
         credentials = f"{self.settings.ch_user}:{self.settings.ch_password}".encode()
         headers = {"Authorization": "Basic " + base64.b64encode(credentials).decode()}
         connection = http.client.HTTPConnection(
-            self.settings.ch_host, self.settings.ch_http_port, timeout=120,
+            self.settings.ch_host, self.settings.ch_http_port, timeout=210,
         )
         try:
             if csv_file is None:

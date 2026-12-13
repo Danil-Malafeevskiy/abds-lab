@@ -1,0 +1,22 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    access: proxy
+    isDefault: true
+    jsonData:
+      timeInterval: 5s
+  - name: ClickHouse
+    uid: clickhouse
+    type: grafana-clickhouse-datasource
+    access: proxy
+    jsonData:
+      host: $CH_INTERNAL_HOST
+      port: $CH_HTTP_PORT
+      protocol: http
+      username: $CLICKHOUSE_USER
+      defaultDatabase: $CLICKHOUSE_DATABASE
+    secureJsonData:
+      password: $CLICKHOUSE_PASSWORD
