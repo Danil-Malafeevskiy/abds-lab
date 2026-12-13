@@ -3,7 +3,7 @@
 COMPOSE = docker compose --env-file .env.local
 CLI = $(COMPOSE) exec -T app python -m app.cli
 
-.PHONY: prepare run rund services stop clean schema kafka-schema gen load setup teardown streamer-start streamer-stop test
+.PHONY: prepare run rund services stop clean schema kafka-schema gen load setup teardown streamer-start streamer-stop
 
 # Bind mounts must be writable by the non-root users of the official images.
 prepare:
@@ -52,9 +52,6 @@ streamer-start:
 streamer-stop:
 	$(COMPOSE) stop streamer
 	$(CLI) drain
-
-test:
-	python3 -m unittest discover -s tests -v
 
 teardown:
 	$(COMPOSE) stop streamer

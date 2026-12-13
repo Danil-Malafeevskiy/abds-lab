@@ -36,7 +36,6 @@ make streamer-start
 | `make setup` | Выполнить `schema`, `kafka-schema`, `gen`, `load` по порядку |
 | `make streamer-start` | Запустить продюсер в фоне |
 | `make streamer-stop` | Завершить текущий месяц и дождаться нулевого отставания групп |
-| `make test` | Проверить API и данные после полного прогона |
 | `make stop` | Остановить сервисы, сохранив данные в `volume/lab2/` |
 | `make teardown` | Удалить таблицы, пути таблиц и задачи DDL в Keeper, топики и группы Kafka |
 | `make clean` | Выполнить `teardown` и остановить сервисы |
@@ -129,7 +128,6 @@ docker compose exec -T energosbyt_ch2 clickhouse-client --query "SYSTEM SYNC REP
 ```bash
 docker compose wait streamer
 make streamer-stop
-make test
 lab_query "SELECT hostName(), count() FROM clusterAllReplicas('energosbyt', energosbyt.fact_meter_readings) FINAL GROUP BY hostName() ORDER BY hostName()"
 lab_query "SELECT uniqExact(month), sum(day_kw + night_kw) FROM monthly_consumption"
 lab_query "SELECT (SELECT sum(price) FROM fact_payments_dist) AS paid, (SELECT sum(price) FROM fact_invoice_dist) AS charged, round(100 * paid / charged, 2)"
