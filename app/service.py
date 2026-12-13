@@ -47,12 +47,7 @@ class Service:
     def patch_user(self, identifier: int, patch: UserPatch) -> None:
         with self.locks[identifier % len(self.locks)]:
             row = self.user_snapshot(identifier)
-            if patch.fio is not None and patch.fio != row["fio"]:
-                self.db.command(
-                    "ALTER TABLE dim_users UPDATE fio = {fio:String} "
-                    "WHERE id = {id:UInt64} SETTINGS mutations_sync = 1",
-                    fio=patch.fio, id=identifier,
-                )
+            if patch.fio is not None:
                 row["fio"] = patch.fio
             if patch.phone is not None and patch.phone != row["phone"]:
                 row["phone_prev"], row["phone"] = row["phone"], patch.phone
