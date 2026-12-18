@@ -7,7 +7,7 @@ from contextlib import ExitStack
 from datetime import date, timedelta
 from pathlib import Path
 
-from app.schema import TABLES
+from app.schema import CSV_TABLES
 
 START = date(2023, 11, 1)
 END = date(2026, 10, 31)
@@ -18,20 +18,24 @@ REPLACEMENT_COUNT = 100
 CREATED = "2023-10-31 00:00:00"
 
 
+def daily_usage(identifier: int, month: date):
+    """Use the same daily increments for the invoice and the Kafka stream."""
+    rng = random.Random(identifier * 1_000_000 + month.toordinal())
+    for day in range(1, calendar.monthrange(month.year, month.month)[1] + 1):
+        yield month.replace(day=day), rng.randint(5, 15), rng.randint(1, 5)
+
+
 def generate(directory: Path, seed: int) -> dict[str, int]:
     directory.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
-    dates = [START + timedelta(days=i) for i in range((END - START).days + 1)]
-    total = REALTY_COUNT * len(dates)
-    corrected = set(rng.sample(range(total), total * 3 // 100))
-    counts = dict.fromkeys(TABLES, 0)
+    counts = dict.fromkeys(CSV_TABLES, 0)
 
     with ExitStack() as stack:
         writers = {
             table: csv.writer(stack.enter_context(
                 (directory / f"{table}.csv").open("w", encoding="utf-8", newline=""),
             ), lineterminator="\n")
-            for table in TABLES
+            for table in CSV_TABLES
         }
 
         def write(table: str, row: tuple | list) -> None:
@@ -65,32 +69,21 @@ def generate(directory: Path, seed: int) -> dict[str, int]:
                 write("fact_gauge_bindings", (REALTY_COUNT + identifier, identifier,
                                              f"{REPLACEMENT} 00:00:00", 1, 2))
 
-            day_total = night_total = 0
-            month_day = month_night = 0
-            gauge = identifier
-            for day_index, reading_date in enumerate(dates):
-                if identifier <= REPLACEMENT_COUNT and reading_date == REPLACEMENT:
-                    gauge = REALTY_COUNT + identifier
-                    day_total = night_total = 0
-                daily_day, daily_night = rng.randint(5, 15), rng.randint(1, 5)
-                day_total += daily_day
-                night_total += daily_night
-                month_day += daily_day
-                month_night += daily_night
-                key = (identifier, identifier, 1, gauge, reading_date.isoformat())
-                if (identifier - 1) * len(dates) + day_index in corrected:
-                    write("fact_meter_readings", (*key, day_total + 1, night_total + 1,
-                                                  f"{reading_date} 12:00:00"))
-                write("fact_meter_readings", (*key, day_total, night_total,
-                                              f"{reading_date} 12:00:01"))
-
-                if reading_date.day == calendar.monthrange(reading_date.year, reading_date.month)[1]:
-                    next_month = reading_date + timedelta(days=1)
-                    day_price, night_price = (500, 250) if reading_date < TARIFF_CHANGE else (620, 310)
-                    write("fact_invoice", (
-                        identifier, identifier, 1, gauge, month_day, month_night,
-                        month_day * day_price + month_night * night_price,
-                        next_month.replace(day=10).isoformat(), f"{reading_date} 23:00:00",
-                    ))
-                    month_day = month_night = 0
+            month = START
+            while month <= END:
+                gauge = identifier
+                if identifier <= REPLACEMENT_COUNT and month >= REPLACEMENT:
+                    gauge += REALTY_COUNT
+                month_day = month_night = 0
+                for reading_date, day_kw, night_kw in daily_usage(identifier, month):
+                    month_day += day_kw
+                    month_night += night_kw
+                next_month = reading_date + timedelta(days=1)
+                day_price, night_price = (500, 250) if month < TARIFF_CHANGE else (620, 310)
+                write("fact_invoice", (
+                    identifier, identifier, 1, gauge, month_day, month_night,
+                    month_day * day_price + month_night * night_price,
+                    next_month.replace(day=10).isoformat(), f"{reading_date} 23:00:00",
+                ))
+                month = next_month
     return counts

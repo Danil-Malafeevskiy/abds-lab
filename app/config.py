@@ -34,6 +34,7 @@ class Settings:
     ch_user: str
     ch_password: str
     ch_database: str
+    kafka_broker: str
 
     @classmethod
     def from_environment(cls) -> "Settings":
@@ -46,6 +47,7 @@ class Settings:
             ch_user=os.environ["CLICKHOUSE_USER"],
             ch_password=os.environ["CLICKHOUSE_PASSWORD"],
             ch_database=os.environ["CLICKHOUSE_DATABASE"],
+            kafka_broker=f"{os.environ['KAFKA_HOST']}:{int(os.environ['KAFKA_PORT'])}",
         )
         if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", settings.ch_database):
             raise ValueError("Invalid CLICKHOUSE_DATABASE identifier")
